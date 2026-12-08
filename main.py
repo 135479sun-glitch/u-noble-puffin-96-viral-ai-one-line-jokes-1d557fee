@@ -8,7 +8,7 @@ fully deterministic: the same bytes on every run.
 The joke is fixed text held in this file. The program validates it against
 the bounty gate before writing anything: 1-280 characters, exactly one
 line, UTF-8, no leading or trailing whitespace, no trailing newline in the
-stored text. The file it creates is made world-readable (mode 0644) so the
+stored text, no control characters, and terminal punctuation (. ! ?). The file it creates is made world-readable (mode 0644) so the
 collector can read it; the output directory itself is never touched.
 """
 
@@ -33,6 +33,10 @@ def validate(text: str) -> None:
         raise ValueError("joke has leading or trailing whitespace")
     if "\n" in text or "\r" in text:
         raise ValueError("joke must be exactly one line")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
+        raise ValueError("joke contains a control character")
+    if text[-1] not in ".!?":
+        raise ValueError("joke must end with terminal punctuation (. ! ?)")
     if not text.strip():
         raise ValueError("joke is only whitespace")
     text.encode("utf-8")  # raises if not encodable
